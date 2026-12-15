@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Raksha Series: Listen</title>
+<meta name="claude:search" content="A single audio player for a nine-part lecture series by Hashim S (eDawa). Listen to all nine parts of a lecture series by Hashim S (eDawa) in one place. Tap play; parts continue in order and the page remembers where you stopped.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@500;700&family=Inter:wght@400;600&display=swap">
+<style>
+:root{--bg:#EEF2EE;--ink:#16302C;--muted:#5B6F69;--card:#fff;--panel:#0F3D3E;--panel-ink:#EAF3EE;--accent:#D9962B;--line:#CFD9D3;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0E1715;--ink:#E3EDE8;--muted:#8FA39C;--card:#16231F;--panel:#1C5254;--accent:#E3A640;--line:#263632}}
+:root[data-theme="dark"]{--bg:#0E1715;--ink:#E3EDE8;--muted:#8FA39C;--card:#16231F;--panel:#1C5254;--accent:#E3A640;--line:#263632}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:560px;margin:0 auto;padding:20px 16px 40px}
+h1{font:700 26px/1.2 "Source Serif 4",Georgia,serif;margin:8px 0 4px}
+.sub{color:var(--muted);margin:0 0 20px;font-size:15px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.hidden{display:none!important}
+.setup{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+.setup h2{font:700 20px "Source Serif 4",Georgia,serif;margin:0 0 8px}
+.setup p{margin:0 0 16px;color:var(--muted)}
+.pick{display:inline-block;background:var(--panel);color:var(--panel-ink);padding:13px 20px;border-radius:10px;font-weight:600}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
+.pick:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+#status{margin-top:14px;color:var(--muted);font-size:15px;min-height:22px}
+.now{background:var(--panel);color:var(--panel-ink);border-radius:18px;padding:22px 20px 18px}
+.now .part{font-size:14px;opacity:.8;margin:0}
+.now h2{font:700 28px/1.2 "Source Serif 4",Georgia,serif;margin:2px 0 4px}
+.now .resume{font-size:14px;opacity:.85;margin:0 0 18px;min-height:21px}
+input[type=range]{width:100%;accent-color:var(--accent);height:28px;margin:0}
+.times{display:flex;justify-content:space-between;font-size:14px;font-variant-numeric:tabular-nums;opacity:.85}
+.ctrl{display:flex;align-items:center;justify-content:center;gap:10px;margin:14px 0 10px}
+.ctrl button{background:transparent;border:1px solid rgba(234,243,238,.35);border-radius:999px;min-width:52px;height:52px;padding:0 14px;font-weight:600}
+.ctrl .play{background:var(--accent);color:#1b1305;border-color:transparent;width:72px;height:72px;font-size:16px}
+.opts{display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.opts button{background:transparent;border:1px solid rgba(234,243,238,.35);border-radius:8px;padding:6px 12px}
+.list{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:8px}
+.list button{width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:block}
+.list .row{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.list .meta{font-weight:400;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+.list .bar{height:4px;background:var(--line);border-radius:4px;margin-top:8px;overflow:hidden}
+.list .bar i{display:block;height:100%;background:var(--accent)}
+.list li.cur button{border-color:var(--accent);border-width:2px;padding:11px 13px}
+.foot{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.foot button,.foot label{background:transparent;border:1px solid var(--line);border-radius:8px;padding:8px 14px;font-size:14px;color:var(--muted)}
+.foot input{position:absolute;opacity:0;width:1px;height:1px}
+</style>
+<body>
+<main>
+<h1>Raksha series</h1>
+<p class="sub">Hashim S · eDawa · all parts in one place</p>
+<section id="player">
+  <div class="now">
+    <p class="part" id="partLabel"></p>
+    <h2 id="title"></h2>
+    <p class="resume" id="resume"></p>
+    <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek">
+    <div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+    <div class="ctrl">
+      <button id="prev" aria-label="Previous part">Prev</button>
+      <button id="back" aria-label="Back 15 seconds">−15</button>
+      <button id="play" class="play" aria-label="Play">Play</button>
+      <button id="fwd" aria-label="Forward 15 seconds">+15</button>
+      <button id="next" aria-label="Next part">Next</button>
+    </div>
+    <div class="opts"><span id="overall"></span><button id="rate" aria-label="Playback speed">1×</button></div>
+  </div>
+  <ul class="list" id="list"></ul>
+  <div class="foot"><button id="reset">Start from the beginning</button></div>
+  <p class="sub" style="margin-top:12px">Your place is saved on this device, so you can close this page and continue later.</p>
+</section>
+<audio id="audio" preload="metadata"></audio>
+</main>
+<script>
+(function(){
+var TR=[{"src": "audio/part-01.mp3", "dur": 3049}, {"src": "audio/part-02.mp3", "dur": 2989}, {"src": "audio/part-03.mp3", "dur": 3076}, {"src": "audio/part-04.mp3", "dur": 3268}, {"src": "audio/part-05.mp3", "dur": 2826}, {"src": "audio/part-06.mp3", "dur": 3201}, {"src": "audio/part-07.mp3", "dur": 3309}, {"src": "audio/part-08.mp3", "dur": 3016}, {"src": "audio/part-09.mp3", "dur": 2980}];
+var PK='raksha-stream-progress',P={cur:0,pos:{},done:{},rate:1},dragging=false,lastSave=0;
+var $=function(id){return document.getElementById(id)},au=$('audio');
+function loadP(){try{var s=localStorage.getItem(PK);if(s){var o=JSON.parse(s);for(var k in o)P[k]=o[k]}}catch(e){}}
+function saveP(){try{localStorage.setItem(PK,JSON.stringify(P))}catch(e){}}
+function fmt(s){if(!isFinite(s)||s<0)s=0;s=Math.floor(s);var h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')}
+function render(){
+  var ul=$('list');ul.innerHTML='';
+  TR.forEach(function(t,i){
+    var li=document.createElement('li');if(i===P.cur)li.className='cur';
+    var p=P.pos[t.src]||0,pct=P.done[t.src]?100:Math.min(100,p/t.dur*100);
+    var meta=P.done[t.src]?'Finished':(p>5?'Stopped at '+fmt(p):fmt(t.dur));
+    var b=document.createElement('button');
+    b.innerHTML='<span class="row"><span>Part '+(i+1)+'</span><span class="meta">'+meta+'</span></span><span class="bar"><i style="width:'+pct+'%"></i></span>';
+    b.onclick=function(){saveNow();load(i,true)};
+    li.appendChild(b);ul.appendChild(li);
+  });
+  $('overall').textContent=Object.keys(P.done).length+' of '+TR.length+' parts finished';
+}
+function load(i,play){
+  if(i<0||i>=TR.length)return;
+  P.cur=i;var t=TR[i],start=P.pos[t.src]||0;
+  au.src=t.src;au.playbackRate=P.rate;
+  au.onloadedmetadata=function(){if(start>0&&start<au.duration-3)au.currentTime=start;updUI()};
+  $('partLabel').textContent='Part '+(i+1)+' of '+TR.length;
+  $('title').textContent='Rahasya Jeevithathile Thinmakalil ninn Raksha';
+  $('resume').textContent=start>5?'Continuing from '+fmt(start):'';
+  $('dur').textContent=fmt(t.dur);
+  if('mediaSession' in navigator&&typeof MediaMetadata!=='undefined'){try{navigator.mediaSession.metadata=new MediaMetadata({title:'Part '+(i+1)+' of '+TR.length,artist:'Hashim S',album:'Rahasya Jeevithathile Thinmakalil ninn Raksha'})}catch(e){}}
+  saveP();render();updUI();
+  if(play)au.play().catch(function(){});
+}
+function saveNow(){var t=TR[P.cur];if(au.currentTime>0&&!P.done[t.src])P.pos[t.src]=au.currentTime;saveP()}
+function updUI(){
+  var d=au.duration||TR[P.cur].dur,c=au.currentTime||0;
+  $('cur').textContent=fmt(c);$('dur').textContent=fmt(d);
+  if(!dragging)$('seek').value=d?Math.round(c/d*1000):0;
+  $('play').textContent=au.paused?'Play':'Pause';$('play').setAttribute('aria-label',au.paused?'Play':'Pause');
+}
+function skip(s){au.currentTime=Math.max(0,Math.min(au.duration||0,au.currentTime+s))}
+au.addEventListener('timeupdate',function(){updUI();var n=Date.now();if(n-lastSave>3000){lastSave=n;saveNow()}});
+au.addEventListener('pause',function(){updUI();saveNow();render()});
+au.addEventListener('play',updUI);
+au.addEventListener('ended',function(){var t=TR[P.cur];P.done[t.src]=true;P.pos[t.src]=0;saveP();if(P.cur<TR.length-1)load(P.cur+1,true);else{render();updUI()}});
+au.addEventListener('error',function(){$('resume').textContent='Could not load this part. Check your internet connection and try again.'});
+document.addEventListener('visibilitychange',function(){if(document.hidden)saveNow()});
+window.addEventListener('pagehide',saveNow);
+$('play').onclick=function(){if(au.paused)au.play().catch(function(){});else au.pause()};
+$('back').onclick=function(){skip(-15)};$('fwd').onclick=function(){skip(15)};
+$('prev').onclick=function(){if(au.currentTime>5)au.currentTime=0;else{saveNow();load(P.cur-1,!au.paused)}};
+$('next').onclick=function(){saveNow();load(P.cur+1,!au.paused)};
+$('seek').addEventListener('input',function(){dragging=true;$('cur').textContent=fmt((au.duration||0)*this.value/1000)});
+$('seek').addEventListener('change',function(){au.currentTime=(au.duration||0)*this.value/1000;dragging=false;saveNow()});
+var rates=[1,1.25,1.5,1.75,2,0.75];
+$('rate').onclick=function(){var i=rates.indexOf(P.rate);P.rate=rates[(i+1)%rates.length];au.playbackRate=P.rate;$('rate').textContent=P.rate+'×';saveP()};
+$('reset').onclick=function(){
+  var b=$('reset');
+  if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to confirm';setTimeout(function(){delete b.dataset.sure;b.textContent='Start from the beginning'},4000);return}
+  P.pos={};P.done={};P.cur=0;saveP();delete b.dataset.sure;b.textContent='Start from the beginning';au.pause();load(0,false);
+};
+if('mediaSession' in navigator){var A=function(n,f){try{navigator.mediaSession.setActionHandler(n,f)}catch(e){}};
+ A('play',function(){au.play()});A('pause',function(){au.pause()});A('seekbackward',function(){skip(-15)});A('seekforward',function(){skip(15)});
+ A('previoustrack',function(){$('prev').click()});A('nexttrack',function(){$('next').click()});
+ A('seekto',function(e){if(e.seekTime!=null)au.currentTime=e.seekTime})}
+loadP();if(P.cur>=TR.length)P.cur=0;$('rate').textContent=P.rate+'×';load(P.cur,false);
+})();
+</script>
+</body>
+</html>
